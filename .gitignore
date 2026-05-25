@@ -1,0 +1,23 @@
+# Mbed build artifacts
+BUILD/
+mbed-os/
+.mbed
+mbed_settings.py
+*.pyc
+
+# IDE files
+.vscode/
+.clion/
+.idea/
+*.launch
+*.eww
+*.ewp
+*.ewd
+*.uvprojx
+*.uvoptx
+*.pdm
+*.mxproject
+
+# OS files
+Thumbs.db
+.DS_Store

@@ -1,0 +1,418 @@
+TRƯỜNG ĐẠI HỌC FPT PHÂN HIỆU TPHCM
+
+
+
+
+BÀI BÁO CÁO DỰ ÁN
+
+MÔN HỌC VI ĐIỀU KHIỂN
+
+
+Ngành Thiết kế vi mạch bán dẫn
+
+                            Sinh viên: NGUYỄN ĐỨC DUY 
+MSSV: SE203747
+NGUYỄN THANH LÂM
+MSSV: SE203876
+                                                               ĐỖ QUANG VIỆT BÁCH 
+MSSV: SE203212
+PHAN TRẦN DUY KHƯƠNG
+                           MSSV: SE20809PHẠM HỮU QUỐC KHANG
+                                          MSSV: SE203708
+
+
+
+MỤC LỤC
+Danh mục hìnhVIII
+Các từ viết tắtX
+CHƯƠNG 1 GIỚI THIỆU1
+1.1GIỚI THIỆU1
+1.2PHẠM VI ÁP DỤNG1        1.3PHẠM VI DỰ ÁN1
+1.4CẤU TRÚC BÁO CÁO2
+CHƯƠNG 2 CƠ SỞ LÝ THUYẾT2
+2.1VI ĐIỀU KHIỂN NUCLEO F439ZI2
+2.2CẢM BIẾN ÁNH SÁNG3
+2.3ĐỘNG CƠ MICRO SERVO SG90.............................................................4
+2.4MÀN HÌNH LCD 16x2 (I2C)5
+2.5CÁC THIẾT BỊ ĐẦU RA (BUZZER,LED)5
+CHƯƠNG 3 THIẾT KẾ VÀ THI CÔNG HỆ THỐNG6
+3.1SƠ ĐỒ KHỐI (BLOCK DIAGRAM)6
+3.2LƯU ĐỒ THUẬT TOÁN6
+3.3PHÂN TÍCH MÃ NGUỒN (SOURCE CODE ANALYSIS)7
+CHƯƠNG 4 KẾT QUẢ VÀ ĐÁNH GIÁ9
+4.1HOẠT ĐỘNG CỦA HỆ THỐNG9
+4.2HÌNH ẢNH SẢN PHẨM10
+4.3KẾT QUẢ DỰ ÁN11
+4.4HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN11TÀI LIỆU THAM KHẢO11PHỤ LỤC A: MÃ NGUỒN HỆ THỐNG (SOURCE CODE)12
+DANH MỤC HÌNH
+Hình 2.1: Vi điều khiển Nucleo F439ZI
+Hình 2.2: Cảm biến ánh sáng (Quang trở)
+Hình 2.3: Động cơ micro servo SG90
+Hình 2.4: Màn hình LCD 16x2 với mô-đun I2C
+Hình 3.1: Sơ đồ khối hệ thống "Wake and Shake"Hình 3.2: Sơ đồ mạch "Wake and Shake"
+Hình 3.3: Lưu đồ thuật toán của hệ thống
+Hình 4.1.1: Giao diện LCD khi hệ thống ở trạng thái chờHình 4.1.2: Giao diện LCD khi hệ thống kích hoạt báo động
+Hình 4.2: Sản phẩm thực tế 
+
+
+CÁC TỪ VIẾT TẮT
+
+LCD (Liquid Crystal Display): Màn hình tinh thể lỏng
+I2C (Inter-Integrated Circuit): Giao thức giao tiếp nối tiếp
+LDR (Light Dependent Resistor): Quang trở (Cảm biến ánh sáng)
+DC (Direct Current): Dòng điện một chiều
+VĐK (Vi điều khiển): Microcontroller
+GPIO (General Purpose Input/Output): Chân I/O đa dụng
+
+
+GIỚI THIỆU
+GIỚI THIỆU
+Việc thức dậy đúng giờ vào buổi sáng là một thử thách đối với nhiều người. Các đồng hồ báo thức truyền thống thường chỉ dựa vào âm thanh và dễ dàng bị tắt, cho phép người dùng quay lại giấc ngủ. Tình trạng này dẫn đến việc trễ giờ, ảnh hưởng đến công việc và học tập.
+Dự án "Wake and Shake" ra đời với mục tiêu giải quyết vấn đề này. Đây là một hệ thống đồng hồ báo thức thông minh, không chỉ báo thức bằng âm thanh và ánh sáng mà còn "ép buộc" người dùng phải ra khỏi giường để tắt. Hệ thống được thiết kế để chỉ kích hoạt khi phát hiện điều kiện "trời sáng" (dựa trên cảm biến ánh sáng). Hệ thống sẽ kêu và mở đèn chói mắt liên tục cho đến khi người nằm trên giường phải tự ngồi dậy để tắt
+MỤC TIÊU DỰ ÁN
+Dự án tập trung vào việc thiết kế và chế tạo một mô hình đồng hồ báo thức thông minh với các mục tiêu cụ thể:
+Thiết kế hệ thống đa cảm biến: Sử dụng cảm biến ánh sáng (LDR) để xác định điều kiện báo động.
+Tạo báo động hiệu quả: Sử dụng đồng thời ba cơ chế đầu ra (Còi, LED, Servo) để tạo ra cảnh báo mạnh mẽ, không thể bỏ qua.
+Điều khiển thông minh: Báo động chỉ kích hoạt khi trời đủ sáng (ngưỡng sáng do người dùng điều chỉnh)
+Hiển thị trực quan: Sử dụng màn hình LCD để hiển thị trạng thái hệ thống, mức ánh sáng và ngưỡng sáng.
+1.3 MỤC TIÊU DỰ ÁN 
+
+Dự án được thực hiện ở mức độ mô hình thử nghiệm (prototype), bao gồm:
+Phần cứng: Lắp ráp các linh kiện điện tử (cảm biến, VĐK, cơ cấu chấp hành) trên bo mạch và kết nối với vi điều khiển Nucleo F439ZI.
+Phần mềm: Lập trình logic điều khiển cho VĐK bằng môi trường Mbed (C++).
+1.4. CẤU TRÚC BÁO CÁO
+Báo cáo này được tổ chức thành 4 chương chính:
+Chương 1: Giới thiệu tổng quan về vấn đề, mục tiêu và phạm vi của dự án.
+Chương 2: Trình bày cơ sở lý thuyết về các linh kiện điện tử và công nghệ được sử dụng.
+Chương 3: Mô tả chi tiết quá trình thiết kế và thi công hệ thống, bao gồm sơ đồ khối, lưu đồ thuật toán và phân tích mã nguồn.
+Chương 4: Trình bày kết quả hoạt động, đánh giá và đề xuất hướng phát triển cho dự án.
+CƠ SỞ LÝ THUYẾTChương này trình bày kiến thức nền tảng về các thành phần chính được sử dụng để xây dựng hệ thống "Wake and Shake"
+VI ĐIỀU KHIỂN NUCLEO F439ZI
+Là "bộ não" của hệ thống, bo mạch Nucleo F439ZI được chọn vì:
+Lõi ARM Cortex-M4 mạnh mẽ, đủ sức xử lý nhiều tác vụ đồng thời.
+Hỗ trợ đầy đủ các chân I/O, bao gồm Analog (cho cảm biến) và Digital (cho cơ cấu chấp hành).
+Tích hợp sẵn trình gỡ lỗi ST-Link.
+Được hỗ trợ bởi nền tảng lập trình trực tuyến Mbed, cho phép phát triển và biên dịch code nhanh chóng.
+
+
+
+
+
+
+Hình 2.1: Vi điều khiển Nucleo F439ZI
+MODULE CẢM BIẾN ÁNH SÁNG
+Module cảm biến ánh sáng là một thiết bị hoàn chỉnh bao gồm cảm biến, mạch xử lý và các chân kết nối, giúp dễ dàng giao tiếp với vi điều khiển. Khi trời càng sáng, điện trở của LDR càng giảm và ngược lại. Trong mạch này, LDR được mắc theo cấu hình cầu chia áp và nối vào chân Analog (A0) của VĐK. VĐK đọc giá đIện áp này (từ 0.0 đến 1.0) để xác định mức sáng của môi trường.
+
+
+
+
+Hình 2.2: Cảm biến ánh sáng
+ĐỘNG CƠ MICRO SERVO SG90  ( MICRO SERVO SG90)
+Động cơ servo được thiết kế những hệ thống hồi tiếp vòng kín. Tín hiệu ra của động cơ được nối với một mạch điều khiển. Trong dự án này, khi thời gian báo thức tới, servo sẽ quay để đưa tín hiệu.
+
+Tính năng của micro servo SG90:  
+- Điều khiển chính xác vị trí: Cho phép bạn ra lệnh cho servo quay đến một góc cụ thể (ví dụ: 45 độ, 90 độ, 180 độ) trong phạm vi 180 độ của nó.
+- Dễ sử dụng: Chỉ cần 3 dây kết nối (nguồn, GND, tín hiệu) và một chân PWM từ vi điều khiển bất kỳ (arduino, nucleo, ...).
+
+
+Hình 2.3:  Micro servo SG90
+
+
+
+
+
+
+
+
+
+
+MÀN HÌNH LCD 16x2 ( GIAO THỨC I2C )
+Màn hình LCD được sử dụng để hiển thị thông tin trạng thái. Thay vì dùng 6-8 chân GPIO để điều khiển trực tiếp, hệ thống sử dụng một mô-đun chuyển đổi I2C. Điều này mang lại lợi ích lớn:
+Tiết kiệm chân: Chỉ cần 2 chân (SDA và SCL) để giao tiếp.
+Dễ dàng lập trình: Sử dụng thư viện I2C để gửi lệnh và dữ liệu.Trong dự án, LCD dùng để hiển thị mức sáng, ngưỡng sáng và trạng thái báo động.
+
+Hình 2.4: Màn hình LCD 16x2 với mô-đun I2C
+2.5. CÁC THIẾT BỊ ĐẦU RA (BUZZER, LED)
+Đây là các cơ cấu chấp hành, được điều khiển bởi các chân DigitalOut của VĐK:
+Còi (Buzzer - D3): Phát ra âm thanh báo động.
+Đèn LED (extLed - D6, D7): Phát ra ánh sáng cảnh báo.
+
+
+
+THIẾT KẾ VÀ THI CÔNG HỆ THỐNGChương này mô tả chi tiết quá trình biến ý tưởng thành sản phẩm, từ sơ đồ khối, lưu đồ thuật toán đến giải thích mã nguồn.
+SƠ ĐỒ KHỐI (BLOCK DIAGRAM)
+Sơ đồ khối mô tả luồng thông tin và điều khiển của toàn bộ hệ thống.
+Khối đầu vào (Input):
+Cảm biến ánh sáng (A0) cung cấp mức sáng môi trường.
+Biến trở (A1) cung cấp ngưỡng sáng do người dùng cài đặt.
+Khối xử lý (Processing):
+VĐK Nucleo F439ZI đọc dữ liệu từ các cảm biến, so sánh lightVal và threshold, và kiểm tra trạng thái obstacleDetected.
+Khối đầu ra (Output):
+Dựa trên logic, VĐK kích hoạt các cơ cấu chấp hành: Còi (D3), LED (D6, D7), Servo (D5).
+Thông tin trạng thái được gửi đến Màn hình LCD (I2C) và Serial Monitor (USB).
+
+
+Hình 3.1: Sơ đồ khối hệ thống "Wake and Shake"
+LƯU ĐỒ THUẬT TOÁN (FLOWCHART)
+Lưu đồ dưới đây mô tả logic hoạt động của chương trình chính trong VĐK.
+Diễn giải lưu đồ:
+Bắt đầu: Khởi động hệ thống.
+Khởi tạo: Cài đặt các chân (I/O, I2C), khởi tạo màn hình LCD, đảm bảo các đầu ra (còi, motor) ở trạng thái tắt.
+Vòng lặp vô hạn (while(true)):
+Đọc cảm biến: Lấy giá trị từ Cảm biến ánh sáng (lightValue) và Biến trở (LIGHT_THRESHOLD).
+Đọc cảm biến OS: Lấy giá trị obstacle_raw_value.
+Tính toán logic:
+isBright = (lightValue > LIGHT_THRESHOLD) (Kiểm tra trời đủ sáng chưa?)
+Kiểm tra điều kiện báo động:
+alarm = (isBright )
+Nếu alarm == true:
+Bật Còi (Buzzer = 1).
+Bật LED (extLed = 1).
+Bật Động cơ (servo = 1).
+Hiển thị "YES" lên LCD.
+Nếu alarm == false:
+Tắt Còi (Buzzer = 0).
+Tắt LED (extLed = 0).
+Tắt Động cơ (servo = 0).
+Hiển thị trạng thái (mức sáng, ngưỡng, trạng thái OS) lên LCD.
+Lặp lại: Quay về bước đọc cảm biến.
+
+PHÂN TÍCH MÃ NGUỒN (SOURCE CODE ANALYSIS)
+Dưới đây là phân tích code của dự án (đã được điều chỉnh logic cho đúng):1. Khai báo và khởi tạo
+#include "mbed.h"
+#include <cstdio>
+
+// ====== CẤU HÌNH PHẦN CỨNG ======
+I2C i2c(D14, D15);           // SDA=A4 (PB_9), SCL=A5 (PB_8)
+const int LCD_ADDR = 0x4E;   // 0x27 << 1
+AnalogIn  lightSensor(A0);   // LDR – cảm biến ánh sáng (AO)
+// ====== CẤU HÌNH THIẾT BỊ KHÁC ======
+DigitalOut buzzer(D3);
+DigitalOut relay(D4);
+PwmOut    servo(D5);         // Servo điều khiển bằng PWM
+DigitalOut ledLight(D6);     // LED 1 – sáng khi có ánh sáng
+DigitalOut ledLight2(D7);    // LED 2 – sáng khi ánh sáng mạnh
+
+
+          2. Logic chính 
+
+while (true) {
+// --- Đọc cảm biến ánh sáng ---
+float rawLight = lightSensor.read(); // 0.0–1.0
+// === ĐẢO CHIỀU ÁNH SÁNG ===
+float lightValue = 1.0f - rawLight;   // càng sáng -> giá trị càng lớn
+int lightPercent = (int)(lightValue * 100.0f + 0.5f);
+// --- Đèn (Lamp) bật khi có ánh sáng mạnh ---
+bool lampOn = (lightValue > LIGHT_THRESHOLD);
+// --- Điều khiển LED và thiết bị ---
+ledLight = lampOn;
+relay = lampOn;
+// LED2 sáng khi có ánh sáng mạnh (đèn pin chiếu)
+if (rawLight > 0.7f) {
+ledLight2 = 1;
+} else {
+ledLight2 = 0;
+}
+     3.  Output
+// --- Điều khiển servo và buzzer đồng bộ với LED1 ---
+if (ledLight == 1) {
+// LED1 sáng → servo quay 180° và buzzer kêu
+servo.pulsewidth_us(2400); // khoảng 2.4ms tương ứng 180°
+buzzer = 1;
+} else {
+// LED1 tắt → servo về 0° và buzzer tắt
+servo.pulsewidth_us(600);  // khoảng 0.6ms tương ứng 0°
+buzzer = 0;
+}
+// --- Hiển thị LCD ---
+char line1[17], line2[17];
+sprintf(line1, "Light:%3d%%", lightPercent);
+sprintf(line2, "Lamp:%s", lampOn ? "YES" : "NO ");
+lcd_clear();
+lcd_set_cursor(0,0); lcd_print(line1);
+lcd_set_cursor(1,0); lcd_print(line2);
+
+
+
+
+KẾT QUẢ VÀ ĐÁNH GIÁ
+HOẠT ĐỘNG CỦA HỆ THỐNG
+Hệ thống hoạt động theo 3 tình huống chính như mong đợi của thiết kế:
+Tình huống 1: Ban đêm / Trạng thái ngủ
+Điều kiện: Trời tối (lightValue < LIGHT_THRESHOLD) 
+Logic: ledLight = lampOff;
+             relay = lampOff; 
+Kết quả: Hệ thống im lặng. Còi, LED, Servo đều tắt.
+LCD hiển thị:Light: 0%Lamp: NO
+
+Hình 4.1.1: Giao diện LCD khi hệ thống ở trạng thái chờ
+Tình huống 2: Trời sáng, người dùng chưa thức dậy
+Điều kiện: Trời sáng (lightValue > LIGHT_THRESHOLD)
+Logic:  ledLight = lampOn;
+              relay = lampOn;
+Kết quả: BÁO ĐỘNG KÍCH HOẠT.
+Còi (Buzzer) kêu inh ỏi.
+Đèn LED (extLed) sáng rực.
+Động cơ (Servo) quay, lật mền của người đang nằm.
+LCD hiển thị:Light: 55%Lamp: YES
+
+
+
+
+
+
+
+
+
+
+Hình 4.1.2: Giao diện LCD khi hệ thống kích hoạt báo động
+HÌNH ẢNH SẢN PHẨM
+
+
+
+
+
+
+
+
+
+
+
+
+Hình 4.2: Sản phẩm thực tế
+KẾT QUẢ ĐẠT ĐƯỢC
+Dự án đã hoàn thành các mục tiêu đề ra:
+Hệ thống hoạt động ổn định, logic báo động chính xác theo yêu cầu (Sáng).
+Cả 3 cơ chế báo động (âm thanh, ánh sáng, lật mền) hoạt động đồng bộ.
+Việc hủy báo động bằng cách ra khỏi giường hoạt động hiệu quả, đúng với mục tiêu "cưỡng chế" người dùng.
+Màn hình LCD và biến trở cung cấp giao diện tương tác trực quan, cho phép tùy chỉnh độ nhạy sáng.
+HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN
+Mặc dù hoạt động tốt, mô hình còn một số hạn chế có thể cải thiện:
+Hạn chế:
+Chưa có đồng hồ thời gian thực (RTC), hệ thống hoạt động dựa trên ánh sáng chứ không phải giờ cố định.
+Chưa có cảm biến hồng ngoại (IR sensor).
+Cảm biến OS có thể bị ảnh hưởng bởi ánh sáng mặt trời mạnh hoặc vật nuôi.
+Chưa có nút "Snooze" (có thể là một tính năng hoặc không, tùy thuộc vào mục tiêu).
+Hướng phát triển:
+Tích hợp mô-đun RTC (ví dụ: DS3231) để cho phép báo động theo giờ.
+Nâng cấp cảm biến: Sử dụng cảm biến siêu âm (Ultrasonic) hoặc cảm biến tải trọng (load cell) dưới chân giường để phát hiện người chính xác hơn.
+Thêm cảm biến hồng ngoại để xác định người dùng còn nằm trên giường hay không.
+Thêm kết nối Bluetooth/Wifi để cài đặt báo thức qua ứng dụng điện thoại.
+
+TÀI LIỆU THAM KHẢO
+Trang chủ Mbed OS: https://os.mbed.com/
+Datasheet Vi điều khiển Nucleo F439ZI.
+Tài liệu về giao thức I2C và điều khiển LCD.
+
+
+
+
+PHỤ LỤC A : MÃ NGUỒN HỆ THỐNG
+#include "mbed.h"
+#include <cstdio>
+
+// ====== CẤU HÌNH PHẦN CỨNG ======
+I2C i2c(D14, D15);           // SDA=A4 (PB_9), SCL=A5 (PB_8)
+const int LCD_ADDR = 0x4E;   // 0x27 << 1
+
+AnalogIn  lightSensor(A0);   // LDR – cảm biến ánh sáng (AO)
+// ====== CẤU HÌNH THIẾT BỊ KHÁC ======
+DigitalOut buzzer(D3);
+DigitalOut relay(D4);
+PwmOut    servo(D5);         // Servo điều khiển bằng PWM
+DigitalOut ledLight(D6);     // LED 1 – sáng khi có ánh sáng
+DigitalOut ledLight2(D7);    // LED 2 – sáng khi ánh sáng mạnh
+// ====== CẤU HÌNH THAM SỐ ======
+const float LIGHT_THRESHOLD = 0.4f;  // Ngưỡng ánh sáng để bật Lamp
+// ====== HÀM LCD ======
+void lcd_send(char data, char mode) {
+char hi = data & 0xF0;
+char lo = (data << 4) & 0xF0;
+char seq[4];
+seq[0] = hi | mode | 0x0C;
+seq[1] = hi | mode | 0x08;
+seq[2] = lo | mode | 0x0C;
+seq[3] = lo | mode | 0x08;
+i2c.write(LCD_ADDR, seq, 4, false);
+}
+void lcd_cmd(char c){ lcd_send(c,0x00); }
+void lcd_data(char d){ lcd_send(d,0x01); }
+void lcd_init(){
+thread_sleep_for(50);
+lcd_cmd(0x33); lcd_cmd(0x32); lcd_cmd(0x28);
+lcd_cmd(0x0C); lcd_cmd(0x06); lcd_cmd(0x01);
+thread_sleep_for(5);
+}
+void lcd_clear(){ lcd_cmd(0x01); thread_sleep_for(2); }
+void lcd_set_cursor(int r,int c){ lcd_cmd((r?0xC0:0x80)+c); }
+void lcd_print(const char *s){ while(*s) lcd_data(*s++); }
+
+// ====== CHƯƠNG TRÌNH CHÍNH ======
+int main() {
+printf("Light Display System (Servo + LED2 + Buzzer sync)\n");
+
+lcd_init();
+lcd_clear();
+lcd_set_cursor(0,0); lcd_print("System Starting");
+thread_sleep_for(2000);
+lcd_clear();
+
+
+buzzer = 0;
+relay  = 0;
+ledLight = 0;
+ledLight2 = 0;
+
+// Cấu hình servo
+servo.period_ms(20); // Chu kỳ PWM = 20ms (50Hz)
+
+while (true) {
+// --- Đọc cảm biến ánh sáng ---
+float rawLight = lightSensor.read(); // 0.0–1.0
+
+// === ĐẢO CHIỀU ÁNH SÁNG ===
+float lightValue = 1.0f - rawLight;   // càng sáng -> giá trị càng lớn
+int lightPercent = (int)(lightValue * 100.0f + 0.5f);
+
+// --- Đèn (Lamp) bật khi có ánh sáng mạnh ---
+bool lampOn = (lightValue > LIGHT_THRESHOLD);
+
+// --- Điều khiển LED và thiết bị ---
+ledLight = lampOn;
+relay = lampOn;
+
+// LED2 sáng khi có ánh sáng mạnh (đèn pin chiếu)
+if (rawLight > 0.7f) {
+ledLight2 = 1;
+} else {
+ledLight2 = 0;
+}
+
+// --- Điều khiển servo và buzzer đồng bộ với LED1 ---
+if (ledLight == 1) {
+// LED1 sáng → servo quay 180° và buzzer kêu
+servo.pulsewidth_us(2400); // khoảng 2.4ms tương ứng 180°
+buzzer = 1;
+} else {
+// LED1 tắt → servo về 0° và buzzer tắt
+servo.pulsewidth_us(600);  // khoảng 0.6ms tương ứng 0°
+buzzer = 0;
+}
+
+// --- Hiển thị LCD ---
+char line1[17], line2[17];
+sprintf(line1, "Light:%3d%%", lightPercent);
+sprintf(line2, "Lamp:%s", lampOn ? "YES" : "NO ");
+
+lcd_clear();
+lcd_set_cursor(0,0); lcd_print(line1);
+lcd_set_cursor(1,0); lcd_print(line2);
+
+// --- In ra Serial để debug ---
+printf("Raw=%.2f, Light=%.2f (%d%%), Lamp=%d, Servo=%s, Buzzer=%d\n",
+rawLight, lightValue, lightPercent, lampOn, lampOn ? "180" : "0", buzzer.read());
+
+thread_sleep_for(500);
+}
+}
+

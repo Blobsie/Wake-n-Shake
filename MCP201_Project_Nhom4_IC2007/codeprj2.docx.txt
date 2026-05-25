@@ -1,0 +1,110 @@
+#include "mbed.h"
+#include <cstdio>
+
+// ====== CẤU HÌNH PHẦN CỨNG ======
+I2C i2c(D14, D15);           // SDA=A4 (PB_9), SCL=A5 (PB_8)
+const int LCD_ADDR = 0x4E;   // 0x27 << 1
+
+AnalogIn  lightSensor(A0);   // LDR – cảm biến ánh sáng (AO)
+
+// ====== CẤU HÌNH THIẾT BỊ KHÁC ======
+DigitalOut buzzer(D3);
+DigitalOut relay(D4);
+PwmOut    servo(D5);         // Servo điều khiển bằng PWM
+DigitalOut ledLight(D6);     // LED 1 – sáng khi có ánh sáng
+DigitalOut ledLight2(D7);    // LED 2 – sáng khi ánh sáng mạnh
+
+// ====== CẤU HÌNH THAM SỐ ======
+const float LIGHT_THRESHOLD = 0.4f;  // Ngưỡng ánh sáng để bật Lamp
+
+// ====== HÀM LCD ======
+void lcd_send(char data, char mode) {
+    char hi = data & 0xF0;
+    char lo = (data << 4) & 0xF0;
+    char seq[4];
+    seq[0] = hi | mode | 0x0C;
+    seq[1] = hi | mode | 0x08;
+    seq[2] = lo | mode | 0x0C;
+    seq[3] = lo | mode | 0x08;
+    i2c.write(LCD_ADDR, seq, 4, false);
+}
+void lcd_cmd(char c){ lcd_send(c,0x00); }
+void lcd_data(char d){ lcd_send(d,0x01); }
+void lcd_init(){
+    thread_sleep_for(50);
+    lcd_cmd(0x33); lcd_cmd(0x32); lcd_cmd(0x28);
+    lcd_cmd(0x0C); lcd_cmd(0x06); lcd_cmd(0x01);
+    thread_sleep_for(5);
+}
+void lcd_clear(){ lcd_cmd(0x01); thread_sleep_for(2); }
+void lcd_set_cursor(int r,int c){ lcd_cmd((r?0xC0:0x80)+c); }
+void lcd_print(const char *s){ while(*s) lcd_data(*s++); }
+
+// ====== CHƯƠNG TRÌNH CHÍNH ======
+int main() {
+    printf("Light Display System (Servo + LED2 + Buzzer sync)\n");
+
+    lcd_init();
+    lcd_clear();
+    lcd_set_cursor(0,0); lcd_print("System Starting");
+    thread_sleep_for(2000);
+    lcd_clear();
+
+    buzzer = 0;
+    relay  = 0;
+    ledLight = 0;
+    ledLight2 = 0;
+
+    // Cấu hình servo
+    servo.period_ms(20); // Chu kỳ PWM = 20ms (50Hz)
+
+    while (true) {
+        // --- Đọc cảm biến ánh sáng ---
+        float rawLight = lightSensor.read(); // 0.0–1.0
+
+        // === ĐẢO CHIỀU ÁNH SÁNG ===
+        float lightValue = 1.0f - rawLight;   // càng sáng -> giá trị càng lớn
+        int lightPercent = (int)(lightValue * 100.0f + 0.5f);
+
+        // --- Đèn (Lamp) bật khi có ánh sáng mạnh ---
+        bool lampOn = (lightValue > LIGHT_THRESHOLD);
+
+        // --- Điều khiển LED và thiết bị ---
+        ledLight = lampOn;
+        relay = lampOn;
+
+        // LED2 sáng khi có ánh sáng mạnh (đèn pin chiếu)
+        if (rawLight > 0.7f) {
+            ledLight2 = 1;
+        } else {
+            ledLight2 = 0;
+        }
+
+        // --- Điều khiển servo và buzzer đồng bộ với LED1 ---
+        if (ledLight == 1) {
+            // LED1 sáng → servo quay 180° và buzzer kêu
+            servo.pulsewidth_us(2400); // khoảng 2.4ms tương ứng 180°
+            buzzer = 1;
+        } else {
+            // LED1 tắt → servo về 0° và buzzer tắt
+            servo.pulsewidth_us(600);  // khoảng 0.6ms tương ứng 0°
+            buzzer = 0;
+        }
+
+        // --- Hiển thị LCD ---
+        char line1[17], line2[17];
+        sprintf(line1, "Light:%3d%%", lightPercent);
+        sprintf(line2, "Lamp:%s", lampOn ? "YES" : "NO ");
+
+        lcd_clear();
+        lcd_set_cursor(0,0); lcd_print(line1);
+        lcd_set_cursor(1,0); lcd_print(line2);
+
+        // --- In ra Serial để debug ---
+        printf("Raw=%.2f, Light=%.2f (%d%%), Lamp=%d, Servo=%s, Buzzer=%d\n",
+               rawLight, lightValue, lightPercent, lampOn, lampOn ? "180" : "0", buzzer.read());
+
+        thread_sleep_for(500);
+    }
+}
+
